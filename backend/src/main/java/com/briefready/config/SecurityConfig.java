@@ -49,16 +49,24 @@ public class SecurityConfig {
         return source;
     }
 
-    @Bean
+    
+    
+        @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             CorsConfigurationSource corsConfigurationSource) throws Exception {
 
+        CookieCsrfTokenRepository csrfTokenRepository =
+                CookieCsrfTokenRepository.withHttpOnlyFalse();
+
+        csrfTokenRepository.setCookieCustomizer(cookie -> cookie
+                .sameSite("None")
+                .secure(true)
+        );
+
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource))
-            .csrf(csrf -> csrf.csrfTokenRepository(
-                    CookieCsrfTokenRepository.withHttpOnlyFalse()
-            ))
+            .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/health").permitAll()
                 .requestMatchers(HttpMethod.POST,
@@ -83,12 +91,10 @@ public class SecurityConfig {
 
         return http.build();
     }
-
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
-
     @Bean
     AuthenticationManager authenticationManager(
             AuthenticationConfiguration configuration) throws Exception {
