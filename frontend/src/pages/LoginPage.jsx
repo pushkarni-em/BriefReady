@@ -87,10 +87,6 @@ export default function LoginPage() {
         </form>
 
         <p className="auth-switch">
-          <Link to="/forgot-password">Forgot password?</Link>
-        </p>
-
-        <p className="auth-switch">
           New to BriefReady? <Link to="/signup">Create an account</Link>
         </p>
       </div>

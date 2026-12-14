@@ -19,10 +19,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.briefready.dto.AuthUserResponse;
-import com.briefready.dto.EmailRequest;
 import com.briefready.dto.LoginRequest;
 import com.briefready.dto.RegisterRequest;
-import com.briefready.dto.ResetPasswordRequest;
 import com.briefready.service.AuthService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -65,35 +63,6 @@ public class AuthController {
         return Map.of(
                 "message",
                 "Account created successfully. You can now log in."
-        );
-    }
-
-    // FORGOT PASSWORD
-    @PostMapping("/forgot-password")
-    public Map<String, String> forgot(
-            @Valid @RequestBody EmailRequest request) {
-
-        service.forgotPassword(request.email());
-
-        return Map.of(
-                "message",
-                "If an account exists, password reset instructions will be sent shortly."
-        );
-    }
-
-    // RESET PASSWORD
-    @PostMapping("/reset-password")
-    public Map<String, String> reset(
-            @Valid @RequestBody ResetPasswordRequest request) {
-
-        service.resetPassword(
-                request.token(),
-                request.password()
-        );
-
-        return Map.of(
-                "message",
-                "Password updated successfully. Please log in."
         );
     }
 
