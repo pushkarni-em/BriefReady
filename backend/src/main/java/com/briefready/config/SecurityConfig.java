@@ -49,9 +49,7 @@ public class SecurityConfig {
         return source;
     }
 
-    
-    
-        @Bean
+    @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             CorsConfigurationSource corsConfigurationSource) throws Exception {
@@ -68,14 +66,15 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/health").permitAll()
+                .requestMatchers(HttpMethod.GET,
+                        "/api/auth/csrf",
+                        "/api/health"
+                ).permitAll()
                 .requestMatchers(HttpMethod.POST,
-                    "/api/auth/register",
-                    "/api/auth/login",
-                    "/api/auth/verify-email",
-                    "/api/auth/resend-verification",
-                    "/api/auth/forgot-password",
-                    "/api/auth/reset-password"
+                        "/api/auth/register",
+                        "/api/auth/login",
+                        "/api/auth/forgot-password",
+                        "/api/auth/reset-password"
                 ).permitAll()
                 .anyRequest().authenticated()
             )
@@ -91,10 +90,12 @@ public class SecurityConfig {
 
         return http.build();
     }
+
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
+
     @Bean
     AuthenticationManager authenticationManager(
             AuthenticationConfiguration configuration) throws Exception {

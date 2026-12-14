@@ -10,26 +10,35 @@ BriefReady turns vague client project requests into clear, structured briefs. It
 - **Backend:** Java 21, Spring Boot 3.x, Spring Web, Spring Validation (Jakarta Bean Validation), Jackson
 - **AI:** Google Gemini, called only from the backend
 - **Authentication:** Spring Security session authentication, BCrypt password hashing, PostgreSQL user accounts, CSRF protection
+- **Email:** Resend API for password-reset emails
 - **Storage:** PostgreSQL stores user accounts. Brief analysis content remains in the browser session for now.
 
 ## Run it locally
 
 You need Java 21, Maven, Node 20+, PostgreSQL and a Gemini API key from Google AI Studio.
 
-**1. Configure backend secrets**
+### 1. Configure backend secrets
 
-On Windows, copy `backend/.env.example` to `backend/.env` (or run `copy .env.example .env` from inside `backend`), then fill in your own PostgreSQL password, Gemini API key, Gmail address, Google App Password, and frontend URL. Never replace or publish an existing real `.env` file. The `.env` file is ignored by Git. Run Maven from the `backend` directory so Spring Boot can load it.
+On Windows, copy `backend/.env.example` to `backend/.env` (or run `copy .env.example .env` from inside `backend`).
 
-**2. Backend** (port 8080)
+Configure your PostgreSQL credentials, Gemini API key, Resend API key and frontend URL using the environment variable names expected by your backend configuration.
+
+Never replace or publish an existing real `.env` file. The `.env` file is ignored by Git. Run Maven from the `backend` directory so Spring Boot can load it.
+
+### 2. Backend (port 8080)
 
 ```bash
 cd backend
 mvn spring-boot:run
 ```
 
-The backend expects a PostgreSQL database named `briefReady` on `localhost:5432`, with username `postgres`. Change `spring.datasource.url` and `spring.datasource.username` in `application.properties` if your setup differs. Optional variables: `GEMINI_MODEL`, `CORS_ALLOWED_ORIGINS`, and `PORT`. Configure `MAIL_USERNAME`, `MAIL_PASSWORD`, and `FRONTEND_URL` for email verification and password recovery.
+The backend expects a PostgreSQL database named `briefReady` on `localhost:5432`, with username `postgres`. Change `spring.datasource.url` and `spring.datasource.username` in `application.properties` if your setup differs.
 
-**3. Frontend** (port 5173)
+Optional variables: `GEMINI_MODEL`, `CORS_ALLOWED_ORIGINS`, and `PORT`.
+
+Configure `RESEND_API_KEY` and `FRONTEND_URL` for password-reset email functionality.
+
+### 3. Frontend (port 5173)
 
 ```bash
 cd frontend
@@ -37,9 +46,15 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Create an account from the Sign up link, then log in. In development Vite forwards `/api` requests to the backend, so the browser never handles the Gemini API key.
+Open http://localhost:5173. Create an account from the Sign up link, then log in.
 
-Run the backend tests with `mvn test`.
+In development, Vite forwards `/api` requests to the backend, so the browser never handles the Gemini API key.
+
+Run the backend tests with:
+
+```bash
+mvn test
+```
 
 ## API
 
@@ -49,54 +64,84 @@ Run the backend tests with `mvn test`.
 { "clientRequest": "Hi! We need a website for our bakery..." }
 ```
 
-Returns `summary`, `confirmedRequirements`, `unclearRequirements`, `missingInformation`, `projectBrief`, `deliverablesChecklist` and `clarificationQuestions`. Errors return `{ "message": "...", "fieldErrors": { ... } }` with status 400 (invalid input), 422, 429, 502, 503 or 504 (AI step).
+Returns `summary`, `confirmedRequirements`, `unclearRequirements`, `missingInformation`, `projectBrief`, `deliverablesChecklist` and `clarificationQuestions`.
 
-`GET /api/health` returns `{ "status": "ok" }`. Authentication endpoints: `POST /api/auth/register`, `POST /api/auth/verify-email`, `POST /api/auth/resend-verification`, `POST /api/auth/login`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, `GET /api/auth/me`, and `POST /api/auth/logout`. Registration does not sign in automatically; email verification is required before login. Session cookies and CSRF tokens are used; passwords are BCrypt-hashed.
+Errors return `{ "message": "...", "fieldErrors": { ... } }` with status 400 (invalid input), 422, 429, 502, 503 or 504 (AI step).
+
+`GET /api/health` returns `{ "status": "ok" }`.
+
+### Authentication endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/auth/register` | Create an account |
+| POST | `/api/auth/login` | Log in with email and password |
+| POST | `/api/auth/forgot-password` | Request a password reset |
+| POST | `/api/auth/reset-password` | Reset the password |
+| GET | `/api/auth/me` | Get the currently logged-in user |
+| POST | `/api/auth/logout` | Log out |
+| GET | `/api/auth/csrf` | Obtain a CSRF token |
+
+Registration and login use a normal email-and-password system. Email verification is not required.
+
+Session cookies and CSRF tokens are used; passwords are BCrypt-hashed.
 
 ## How the AI output is protected
 
 1. The prompt tells Gemini to quote the client verbatim and never fill gaps, and treats the client message as data, not instructions.
 2. Gemini is asked for JSON (`responseMimeType: application/json`).
 3. The backend parses the JSON and runs `BriefValidator`:
-   - confirmed items and confirmed deliverables must have evidence found in the original message, or they are demoted
-   - priorities and statuses are normalized, lists are capped
-   - the brief's confirmed scope and open items are built from the validated lists, not taken from the model
-   - an empty or unusable analysis returns a clear error instead of a blank page
+   - Confirmed items and confirmed deliverables must have evidence found in the original message, or they are demoted.
+   - Priorities and statuses are normalized, lists are capped.
+   - The brief's confirmed scope and open items are built from the validated lists, not taken from the model.
+   - An empty or unusable analysis returns a clear error instead of a blank page.
 
 ## Project layout
 
-```
+```text
 backend/    Spring Boot API (controller, service, GeminiClient, validator, DTOs, tests)
-frontend/   React app (pages, components, context, api client, styles)
+frontend/   React app (pages, components, context, API client, styles)
 ```
 
 ## Deploying
 
-- Build the frontend with `npm run build` and set `VITE_API_BASE_URL` to your backend's public URL.
+- Build the frontend from the `frontend` directory using `npm run build`.
+- Set `VITE_API_BASE_URL` to your backend's public URL.
 - Set `CORS_ALLOWED_ORIGINS` on the backend to your frontend's origin.
-- Keep `GEMINI_API_KEY` in your host's secret store. Never commit it.
+- Configure PostgreSQL connection variables.
+- Keep `GEMINI_API_KEY` and `RESEND_API_KEY` in your hosting provider's secret store. Never commit them.
+- Configure `FRONTEND_URL` for password-reset links.
 - Before a public launch, add rate limiting in front of `/api/briefs/analyze` to control Gemini costs.
 
-## Email verification and password recovery
+## Password recovery
 
-BriefReady now sends email through Gmail SMTP. Copy `backend/.env.example` to `backend/.env` and set:
+BriefReady uses the Resend API to send password-reset emails.
 
-- `MAIL_USERNAME`: your Gmail address.
-- `MAIL_PASSWORD`: a Google App Password (16 characters), not your normal Google password.
-- `FRONTEND_URL`: the deployed frontend origin, with no trailing slash.
+Configure:
 
-### Generate a Google App Password
+- `RESEND_API_KEY`: Your Resend API key.
+- `FRONTEND_URL`: Your deployed frontend origin, without a trailing slash.
 
-1. Enable 2-Step Verification on the Google Account that will send BriefReady emails.
-2. Open your Google Account security settings and search for **App passwords**.
-3. Create an app password for BriefReady (Google may require you to sign in again).
-4. Copy the generated 16-character password into `MAIL_PASSWORD`. Keep it private; do not commit `.env`. App passwords may be unavailable for some managed accounts or accounts using security configurations that prohibit them.
+Password-reset links expire after 30 minutes. Reset tokens are random, stored as SHA-256 hashes and single-use.
 
-### Database update
+**Important:** Resend's testing sender (`onboarding@resend.dev`) has recipient restrictions. Sending password-reset emails to arbitrary users requires a verified sending domain.
 
-The application uses `spring.jpa.hibernate.ddl-auto=update` and adds the `email_verified`, `verification_tokens`, and `password_reset_tokens` schema objects without dropping existing tables. Back up PostgreSQL before deploying schema changes. A safe, additive SQL migration is included at `backend/src/main/resources/db/manual/V1__email_auth.sql`; review it and apply it once to the existing `briefReady` database before starting the upgraded backend. It gives legacy accounts a verified status by default while new registrations explicitly initialize `email_verified` to `false`. Do not run destructive reset/drop commands.
+## Database compatibility
 
-Verification links expire after 24 hours; password-reset links expire after 30 minutes. Resend requests are throttled to one per account per minute. Public resend and forgot-password responses do not disclose account existence. Tokens are random, stored as SHA-256 hashes, and single-use.
+The application uses `spring.jpa.hibernate.ddl-auto=update`.
 
-**Operational note:** SMTP delivery requires valid Gmail credentials and network access. A password reset changes the stored password; deployments requiring immediate revocation of every already-issued session should add a persistent session registry (for example Spring Session backed by PostgreSQL/Redis). The current project uses servlet-local session management and does not maintain a cross-instance session index.
+The existing database schema includes the `email_verified`, `verification_tokens` and `password_reset_tokens` structures.
 
+Email verification is no longer part of registration or login. The `email_verified` field is retained for database compatibility, and new registrations initialize it to `true`.
+
+The existing SQL migration at `backend/src/main/resources/db/manual/V1__email_auth.sql` is retained. Do not delete or rerun an already-applied migration unnecessarily.
+
+Back up PostgreSQL before deploying schema changes. Do not run destructive database reset or drop commands.
+
+## Session management
+
+BriefReady uses servlet-based session authentication.
+
+Password reset changes the stored password. Deployments requiring immediate revocation of every already-issued session should add a persistent session registry (for example, Spring Session backed by PostgreSQL or Redis).
+
+The current project uses servlet-local session management and does not maintain a cross-instance session index.

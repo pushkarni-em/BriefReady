@@ -60,14 +60,7 @@ export async function logoutAccount() {
   return responseMessage(response, 'Could not log out.');
 }
 
-export async function resendVerification(email) {
-  const r = await apiFetch('/api/auth/resend-verification', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
-  return responseMessage(r,'Could not resend the verification email.');
-}
-export async function verifyEmail(token) {
-  const r = await apiFetch('/api/auth/verify-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
-  return responseMessage(r,'This verification link is invalid or has expired.');
-}
+
 export async function forgotPassword(email) {
   const r = await apiFetch('/api/auth/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
   return responseMessage(r,'Could not process your request.');

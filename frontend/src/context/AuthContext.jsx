@@ -22,10 +22,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   const register = useCallback(async (details) => {
-    // Registration deliberately leaves the browser unauthenticated until email verification.
-    setUser(null);
-    return registerAccount(details);
-  }, []);
+  setUser(null);
+  return registerAccount(details);
+}, []);
 
   const logout = useCallback(async () => {
     try { await logoutAccount(); }

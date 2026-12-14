@@ -1,18 +1,200 @@
 package com.briefready.service;
 
-import com.briefready.dto.RegisterRequest; import com.briefready.entity.*; import com.briefready.repository.*;
-import org.springframework.http.*; import org.springframework.security.crypto.password.PasswordEncoder; import org.springframework.stereotype.Service; import org.springframework.transaction.annotation.Transactional; import org.springframework.web.server.ResponseStatusException;
-import java.nio.charset.StandardCharsets; import java.security.*; import java.time.*; import java.util.*;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.HexFormat;
+import java.util.Locale;
 
-@Service public class AuthService {
- private final AppUserRepository users; private final PasswordEncoder encoder; private final VerificationTokenRepository verifications; private final PasswordResetTokenRepository resets; private final EmailService mail;
- public AuthService(AppUserRepository u,PasswordEncoder e,VerificationTokenRepository v,PasswordResetTokenRepository r,EmailService m){users=u;encoder=e;verifications=v;resets=r;mail=m;}
- @Transactional public AppUser register(RegisterRequest req){String email=req.email().trim().toLowerCase(Locale.ROOT); if(users.existsByEmail(email))throw new ResponseStatusException(HttpStatus.CONFLICT,"An account with this email already exists."); String name=req.name().trim(); if(name.isEmpty())throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Enter your name."); if(req.password().length()<8)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Password must contain at least 8 characters."); AppUser u=users.save(new AppUser(name,email,encoder.encode(req.password()))); issueVerification(u); return u;}
- @Transactional public void resendVerification(String email){users.findByEmail(normalize(email)).filter(u->!u.isEmailVerified()).ifPresent(u->{Instant since=Instant.now().minusSeconds(60); boolean recent=verifications.findAll().stream().anyMatch(t->t.getUser().getId().equals(u.getId())&&t.getCreatedAtSafe().isAfter(since)); if(!recent)issueVerification(u);});}
- private void issueVerification(AppUser u){verifications.deleteForUser(u.getId());String raw=rawToken();verifications.save(new VerificationToken(u,hash(raw),Instant.now().plus(Duration.ofHours(24))));mail.sendVerification(u.getEmail(),raw);}
- @Transactional public void verifyEmail(String raw){VerificationToken t=verifications.findByTokenHash(hash(raw)).orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"This verification link is invalid or has expired.")); if(t.getConsumedAt()!=null||t.getExpiresAt().isBefore(Instant.now()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"This verification link is invalid or has expired.");t.getUser().setEmailVerified(true);t.consume();}
- @Transactional public void forgotPassword(String email){users.findByEmail(normalize(email)).filter(AppUser::isEmailVerified).ifPresent(u->{Instant since=Instant.now().minusSeconds(60); boolean recent=resets.findAll().stream().anyMatch(t->t.getUser().getId().equals(u.getId())&&t.getCreatedAtSafe().isAfter(since)); if(!recent){resets.deleteForUser(u.getId());String raw=rawToken();resets.save(new PasswordResetToken(u,hash(raw),Instant.now().plus(Duration.ofMinutes(30))));mail.sendPasswordReset(u.getEmail(),raw);}});}
- @Transactional public void resetPassword(String raw,String password){if(password==null||!password.matches("(?=.*[A-Za-z])(?=.*\\d).{8,72}"))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Use 8–72 characters with at least one letter and one number.");PasswordResetToken t=resets.findByTokenHash(hash(raw)).orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"This reset link is invalid or has expired."));if(t.getConsumedAt()!=null||t.getExpiresAt().isBefore(Instant.now()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"This reset link is invalid or has expired.");t.getUser().setPasswordHash(encoder.encode(password));t.consume();resets.deleteForUser(t.getUser().getId());}
- @Transactional(readOnly=true) public AppUser findByEmail(String email){return users.findByEmail(normalize(email)).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Account not found."));}
- private String normalize(String e){return e.trim().toLowerCase(Locale.ROOT);} private String rawToken(){byte[] b=new byte[32];new SecureRandom().nextBytes(b);return Base64.getUrlEncoder().withoutPadding().encodeToString(b);} private String hash(String raw){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8)));}catch(NoSuchAlgorithmException e){throw new IllegalStateException(e);}}
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.briefready.dto.RegisterRequest;
+import com.briefready.entity.AppUser;
+import com.briefready.entity.PasswordResetToken;
+import com.briefready.repository.AppUserRepository;
+import com.briefready.repository.PasswordResetTokenRepository;
+
+@Service
+public class AuthService {
+
+    private final AppUserRepository users;
+    private final PasswordEncoder encoder;
+    private final PasswordResetTokenRepository resets;
+    private final EmailService mail;
+
+    public AuthService(
+            AppUserRepository users,
+            PasswordEncoder encoder,
+            PasswordResetTokenRepository resets,
+            EmailService mail) {
+
+        this.users = users;
+        this.encoder = encoder;
+        this.resets = resets;
+        this.mail = mail;
+    }
+
+    // REGISTER
+    @Transactional
+    public AppUser register(RegisterRequest req) {
+
+        String email = normalize(req.email());
+
+        if (users.existsByEmail(email)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "An account with this email already exists."
+            );
+        }
+
+        String name = req.name().trim();
+
+        if (name.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Enter your name."
+            );
+        }
+
+        if (req.password() == null
+                || !req.password().matches("(?=.*[A-Za-z])(?=.*\\d).{8,72}")) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Use 8–72 characters with at least one letter and one number."
+            );
+        }
+
+        AppUser user = new AppUser(
+                name,
+                email,
+                encoder.encode(req.password())
+        );
+
+        user.setEmailVerified(true);
+
+        return users.save(user);
+    }
+
+    // FORGOT PASSWORD
+    @Transactional
+    public void forgotPassword(String email) {
+
+        users.findByEmail(normalize(email))
+                .ifPresent(user -> {
+
+                    Instant since = Instant.now().minusSeconds(60);
+
+                    boolean recent = resets.findAll()
+                            .stream()
+                            .anyMatch(token ->
+                                    token.getUser().getId().equals(user.getId())
+                                            && token.getCreatedAtSafe().isAfter(since)
+                            );
+
+                    if (!recent) {
+
+                        resets.deleteForUser(user.getId());
+
+                        String raw = rawToken();
+
+                        resets.save(
+                                new PasswordResetToken(
+                                        user,
+                                        hash(raw),
+                                        Instant.now().plus(Duration.ofMinutes(30))
+                                )
+                        );
+
+                        mail.sendPasswordReset(user.getEmail(), raw);
+                    }
+                });
+    }
+
+    // RESET PASSWORD
+    @Transactional
+    public void resetPassword(String raw, String password) {
+
+        if (password == null
+                || !password.matches("(?=.*[A-Za-z])(?=.*\\d).{8,72}")) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Use 8–72 characters with at least one letter and one number."
+            );
+        }
+
+        PasswordResetToken token = resets
+                .findByTokenHash(hash(raw))
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "This reset link is invalid or has expired."
+                ));
+
+        if (token.getConsumedAt() != null
+                || token.getExpiresAt().isBefore(Instant.now())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "This reset link is invalid or has expired."
+            );
+        }
+
+        token.getUser().setPasswordHash(encoder.encode(password));
+
+        token.consume();
+
+        resets.deleteForUser(token.getUser().getId());
+    }
+
+    // FIND USER
+    @Transactional(readOnly = true)
+    public AppUser findByEmail(String email) {
+
+        return users.findByEmail(normalize(email))
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Account not found."
+                ));
+    }
+
+    // NORMALIZE EMAIL
+    private String normalize(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    // GENERATE RANDOM TOKEN
+    private String rawToken() {
+
+        byte[] bytes = new byte[32];
+
+        new SecureRandom().nextBytes(bytes);
+
+        return Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(bytes);
+    }
+
+    // HASH TOKEN
+    private String hash(String raw) {
+
+        try {
+
+            return HexFormat.of().formatHex(
+                    MessageDigest.getInstance("SHA-256")
+                            .digest(raw.getBytes(StandardCharsets.UTF_8))
+            );
+
+        } catch (NoSuchAlgorithmException e) {
+
+            throw new IllegalStateException(e);
+        }
+    }
 }

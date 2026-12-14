@@ -33,14 +33,7 @@ public class EmailService {
         this.frontend = frontend.replaceAll("/$", "");
     }
 
-    public void sendVerification(String email, String token) {
-        send(email,
-                "Verify your BriefReady email",
-                "Welcome to BriefReady!\n\nVerify your email using this link (valid for 24 hours):\n"
-                        + frontend + "/verify-email?token=" + token
-                        + "\n\nIf you did not create this account, ignore this email.");
-    }
-
+    // PASSWORD RESET EMAIL
     public void sendPasswordReset(String email, String token) {
         send(email,
                 "Reset your BriefReady password",
@@ -49,6 +42,7 @@ public class EmailService {
                         + "\n\nIf you did not request this, ignore this email.");
     }
 
+    // SEND EMAIL USING RESEND
     private void send(String to, String subject, String body) {
 
         Map<String, Object> request = Map.of(
