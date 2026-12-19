@@ -8,6 +8,7 @@ import HowItWorksPage from './pages/HowItWorksPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
+import PublicSharePage from './pages/PublicSharePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 
@@ -53,6 +54,12 @@ export default function App() {
           <Route
             path="/results"
             element={<ProtectedRoute><ResultsPage /></ProtectedRoute>}
+          />
+
+          {/* Public client review page — no login required */}
+          <Route
+            path="/review/:token"
+            element={<PublicSharePage />}
           />
 
           <Route path="/how-it-works" element={<HowItWorksPage />} />

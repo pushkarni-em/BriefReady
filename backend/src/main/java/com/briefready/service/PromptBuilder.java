@@ -100,7 +100,45 @@ public class PromptBuilder {
               depends on an unclear point; "evidence" may then be an empty string.
               Do not add deliverables the client never mentioned.
 
-            STAGE 6: EXTRACT PROJECT DETAILS AND VAGUE LANGUAGE
+            STAGE 6: IDENTIFY TECHNICAL REQUIREMENTS AND INTEGRATIONS
+
+            - "technicalRequirements": Identify technical technologies, platforms,
+              frameworks, programming languages, databases, hosting environments,
+              or technical constraints that the client explicitly mentioned.
+
+              Examples:
+              - "Build the backend using Java Spring Boot."
+              - "Use PostgreSQL as the database."
+              - "The website must be hosted on AWS."
+
+              Each item must contain:
+              - "text": A short description of the technical requirement.
+              - "evidence": An exact, word-for-word quote from the client message.
+
+              Do not assume technologies or technical choices that the client
+              did not explicitly mention.
+
+            - "integrations": Identify connections between the project and external
+              services, platforms, APIs, or systems that the client explicitly requested.
+
+              Examples:
+              - Payment gateway integration.
+              - Google Maps integration.
+              - WhatsApp API integration.
+              - Integration with an existing CRM system.
+
+              Each item must contain:
+              - "text": A short description of the integration.
+              - "evidence": An exact, word-for-word quote from the client message.
+
+              Do not treat ordinary website features as integrations.
+              Do not assume an external service is required unless the client
+              explicitly mentions it.
+
+            If no technical requirements or integrations are explicitly mentioned,
+            return an empty list for the respective field.
+
+            STAGE 7: EXTRACT PROJECT DETAILS AND VAGUE LANGUAGE
 
             Return extractedItems for explicit deliverables, features, constraints,
             dates/deadlines, and responsibilities/owners. Each item has category
@@ -119,7 +157,7 @@ public class PromptBuilder {
             does not settle and that affect scope, cost, delivery, or ownership.
             These are not assumptions or recommendations.
 
-            STAGE 7: GENERATE CLARIFICATION QUESTIONS
+            STAGE 8: GENERATE CLARIFICATION QUESTIONS
 
             - "clarificationQuestions": Specific questions the freelancer can send
               to the client.
@@ -199,6 +237,18 @@ public class PromptBuilder {
                   "evidence": string
                 }
               ],
+              "technicalRequirements": [
+                {
+                  "text": string,
+                  "evidence": string
+                }
+              ],
+              "integrations": [
+                {
+                  "text": string,
+                  "evidence": string
+                }
+              ],
               "clarificationQuestions": [
                 {
                   "question": string,
@@ -207,11 +257,19 @@ public class PromptBuilder {
                 }
               ],
               "extractedItems": [
-                { "category": "DELIVERABLE" | "FEATURE" | "CONSTRAINT" | "DATE" | "RESPONSIBILITY",
-                  "text": string, "status": "CONFIRMED" | "UNCLEAR" | "MISSING", "evidence": string }
+                {
+                  "category": "DELIVERABLE" | "FEATURE" | "CONSTRAINT" | "DATE" | "RESPONSIBILITY",
+                  "text": string,
+                  "status": "CONFIRMED" | "UNCLEAR" | "MISSING",
+                  "evidence": string
+                }
               ],
               "vagueTerms": [
-                { "term": string, "evidence": string, "whyVague": string }
+                {
+                  "term": string,
+                  "evidence": string,
+                  "whyVague": string
+                }
               ],
               "unresolvedDecisions": [string]
             }

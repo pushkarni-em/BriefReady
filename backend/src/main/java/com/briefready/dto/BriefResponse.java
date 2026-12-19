@@ -6,9 +6,6 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /**
  * The structured result returned to the frontend.
- *
- * The same shape is requested from Gemini, then checked and cleaned by
- * BriefValidator before it leaves the server.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record BriefResponse(
@@ -20,74 +17,91 @@ public record BriefResponse(
         List<MissingInformation> missingInformation,
         ProjectBrief projectBrief,
         List<DeliverableItem> deliverablesChecklist,
+        List<ComplexityItem> technicalRequirements,
+        List<ComplexityItem> integrations,
         List<ClarificationQuestion> clarificationQuestions,
         List<ExtractedItem> extractedItems,
         List<VagueTerm> vagueTerms,
-        List<String> unresolvedDecisions
+        List<String> unresolvedDecisions,
+        ComplexityAssessment complexity
 ) {
 
-    /** Identifies the type, purpose and audience of the requested website. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record WebsiteContext(
             String domain,
             String businessType,
             String purpose,
             List<String> targetAudience
-    ) {
-    }
+    ) {}
 
-    /** A recommendation based on the website's context, not a confirmed requirement. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record SuggestedFeature(String feature, String reason) {
-    }
+    public record SuggestedFeature(String feature, String reason) {}
 
-    /** Something the client clearly said. Evidence is a quote from their message. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record ConfirmedRequirement(String text, String evidence) {
-    }
+    public record ConfirmedRequirement(String text, String evidence) {}
 
-    /** Something the client mentioned, but not precisely enough to act on. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record UnclearRequirement(String text, String evidence, String whyUnclear) {
-    }
+    public record UnclearRequirement(String text, String evidence, String whyUnclear) {}
 
-    /** Information the client did not provide at all. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record MissingInformation(String topic, String whyItMatters) {
-    }
+    public record MissingInformation(String topic, String whyItMatters) {}
 
-    /** Brief assembled only from confirmed facts; open items are listed separately. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ProjectBrief(
             String title,
             String overview,
             List<String> confirmedScope,
             List<String> openItems
-    ) {
-    }
+    ) {}
 
-    /** Status is CONFIRMED or NEEDS_CLARIFICATION. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record DeliverableItem(String item, String status, String evidence) {
-    }
+    public record DeliverableItem(String item, String status, String evidence) {}
 
-    /** A directly extracted project fact grouped by its kind. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record ExtractedItem(String category, String text, String status, String evidence) {
-    }
+    public record ComplexityItem(String text, String evidence) {}
 
-    /** A vague phrase copied from the request with an explanation. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record VagueTerm(String term, String evidence, String whyVague) {
-    }
+    public record ExtractedItem(String category, String text, String status, String evidence) {}
 
-    /** Important decisions the request leaves unsettled. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record UnresolvedDecision(String text) {
-    }
+    public record VagueTerm(String term, String evidence, String whyVague) {}
 
-    /** Priority is HIGH, MEDIUM or LOW. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record ClarificationQuestion(String question, String priority, String relatesTo) {
+    public record UnresolvedDecision(String text) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record ClarificationQuestion(String question, String priority, String relatesTo) {}
+
+    /** The calculated complexity result returned by our Java backend. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record ComplexityAssessment(
+            String level,
+            int totalScore,
+            int deliverablePoints,
+            int technicalPoints,
+            int integrationPoints,
+            int unclearPoints,
+            String explanation
+    ) {}
+
+    /** Returns this response with the calculated complexity attached. */
+    public BriefResponse withComplexity(ComplexityAssessment result) {
+        return new BriefResponse(
+                summary,
+                websiteContext,
+                suggestedFeatures,
+                confirmedRequirements,
+                unclearRequirements,
+                missingInformation,
+                projectBrief,
+                deliverablesChecklist,
+                technicalRequirements,
+                integrations,
+                clarificationQuestions,
+                extractedItems,
+                vagueTerms,
+                unresolvedDecisions,
+                result
+        );
     }
 }

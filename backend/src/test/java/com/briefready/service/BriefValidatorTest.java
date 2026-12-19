@@ -1,4 +1,3 @@
-
 package com.briefready.service;
 
 import java.util.List;
@@ -44,10 +43,13 @@ class BriefValidatorTest {
                         List.of("invented scope"),
                         List.of("invented open item")),
                 deliverables,
+                List.of(),
+                List.of(),
                 questions,
                 List.of(),
                 List.of(),
-                List.of()
+                List.of(),
+                null
         );
     }
 
@@ -141,7 +143,10 @@ class BriefValidatorTest {
                 List.of(),
                 List.of(),
                 List.of(),
-                List.of()
+                List.of(),
+                List.of(),
+                List.of(),
+                null
         );
 
         assertThrows(AiServiceException.class,

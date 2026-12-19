@@ -34,9 +34,11 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(Arrays.asList(allowedOrigins));
+
         configuration.setAllowedMethods(
                 Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
         );
+
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
@@ -63,27 +65,46 @@ public class SecurityConfig {
         );
 
         http
+            // CORS configuration
             .cors(cors -> cors.configurationSource(corsConfigurationSource))
+
+            // CSRF protection remains enabled
             .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))
+
+            // Authorization rules
             .authorizeHttpRequests(auth -> auth
+
+                // Public GET endpoints
                 .requestMatchers(HttpMethod.GET,
                         "/api/auth/csrf",
-                        "/api/health"
+                        "/api/health",
+                        "/api/share/public/**"
                 ).permitAll()
+
+                // Public POST endpoints
                 .requestMatchers(HttpMethod.POST,
                         "/api/auth/register",
                         "/api/auth/login",
                         "/api/auth/forgot-password",
-                        "/api/auth/reset-password"
+                        "/api/auth/reset-password",
+                        "/api/share/public/**"
                 ).permitAll()
+
+                // All other endpoints require authentication
                 .anyRequest().authenticated()
             )
+
+            // Disable default authentication mechanisms
             .formLogin(form -> form.disable())
             .httpBasic(basic -> basic.disable())
             .logout(logout -> logout.disable())
+
+            // Return 401 when authentication is missing
             .exceptionHandling(errors -> errors.authenticationEntryPoint(
                     new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
             ))
+
+            // Use session-based authentication
             .sessionManagement(session ->
                     session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
             );
@@ -99,6 +120,7 @@ public class SecurityConfig {
     @Bean
     AuthenticationManager authenticationManager(
             AuthenticationConfiguration configuration) throws Exception {
+
         return configuration.getAuthenticationManager();
     }
 

@@ -96,5 +96,8 @@ function normalizeBrief(data) {
     extractedItems: list(data.extractedItems),
     vagueTerms: list(data.vagueTerms),
     unresolvedDecisions: list(data.unresolvedDecisions),
+    complexity: data.complexity && typeof data.complexity === 'object'
+  ? data.complexity
+  : null,
   };
 }
