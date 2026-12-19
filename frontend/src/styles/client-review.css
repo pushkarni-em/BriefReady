@@ -706,3 +706,132 @@
     font-size: 19px;
   }
 }
+/* =========================================
+   CLIENT REVIEW - DARK MODE
+   Uses the existing BriefReady theme
+   ========================================= */
+
+html[data-theme="dark"] .client-review-shell {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .client-topbar,
+html[data-theme="dark"] .client-section,
+html[data-theme="dark"] .client-unavailable {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .client-brand,
+html[data-theme="dark"] .client-hero h1,
+html[data-theme="dark"] .client-section h2,
+html[data-theme="dark"] .client-section h3,
+html[data-theme="dark"] .client-question h4,
+html[data-theme="dark"] .client-option strong,
+html[data-theme="dark"] .layout-card strong,
+html[data-theme="dark"] .palette-card strong {
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .client-brand span,
+html[data-theme="dark"] .client-hero > p,
+html[data-theme="dark"] .client-progress-note,
+html[data-theme="dark"] .client-eyebrow,
+html[data-theme="dark"] .client-section p,
+html[data-theme="dark"] .client-question p,
+html[data-theme="dark"] .client-char-count,
+html[data-theme="dark"] .client-footer,
+html[data-theme="dark"] .client-option small,
+html[data-theme="dark"] .layout-card small {
+  color: #aab7ca;
+}
+
+html[data-theme="dark"] .client-private-pill {
+  background: #273449;
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .client-section__heading > span {
+  background: #312e81;
+  color: #c4b5fd;
+}
+
+html[data-theme="dark"] .client-option,
+html[data-theme="dark"] .palette-card,
+html[data-theme="dark"] .layout-card,
+html[data-theme="dark"] .font-choices button,
+html[data-theme="dark"] .choice-row button {
+  background: #273449;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .client-option.is-selected,
+html[data-theme="dark"] .palette-card.is-selected,
+html[data-theme="dark"] .layout-card.is-selected,
+html[data-theme="dark"] .font-choices button.is-selected,
+html[data-theme="dark"] .choice-row button.is-selected {
+  background: #312e81;
+  border-color: #8b5cf6;
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .client-option__check {
+  background: #334155;
+  color: #c4b5fd;
+}
+
+html[data-theme="dark"] .preview-wrap {
+  background: #172338;
+  border-color: #334155;
+}
+
+html[data-theme="dark"] .preview-label {
+  color: #aab7ca;
+}
+
+html[data-theme="dark"] .layout-sketch {
+  background: #334155;
+}
+
+html[data-theme="dark"] .layout-sketch i {
+  background: #64748b;
+}
+
+html[data-theme="dark"] .client-notes {
+  background: #0f172a;
+  border-color: #475569;
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .client-notes::placeholder {
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .item-list li {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .client-submit {
+  border-color: #334155;
+}
+
+html[data-theme="dark"] .client-footer {
+  border-color: #334155;
+}
+
+html[data-theme="dark"] .client-error {
+  background: #451f27;
+  border-color: #7f1d1d;
+  color: #fecaca;
+}
+
+html[data-theme="dark"] .client-loading {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .client-unavailable p {
+  color: #aab7ca;
+}

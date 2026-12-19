@@ -4,6 +4,9 @@ import { useAuth } from '../context/AuthContext.jsx';
 import Logo from '../components/Logo.jsx';
 import PasswordInput from '../components/PasswordInput.jsx';
 
+const DEMO_EMAIL = 'a@gmail.com';
+const DEMO_PASSWORD = '123qwe!@#';
+
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -14,6 +17,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(location.state?.notice || '');
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState('');
 
   async function submit(event) {
     event.preventDefault();
@@ -27,6 +31,16 @@ export default function LoginPage() {
       setError(err.message || 'Unable to log in.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function copyCredential(type, value) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(type);
+      setTimeout(() => setCopied(''), 2000);
+    } catch {
+      setError('Unable to copy. Please copy the credential manually.');
     }
   }
 
@@ -85,6 +99,43 @@ export default function LoginPage() {
             {busy ? 'Logging in…' : 'Log in →'}
           </button>
         </form>
+
+        <div className="demo-account">
+          <span className="eyebrow">WANT TO EXPLORE?</span>
+          <h3>Try the Demo Account</h3>
+          <p>Use these credentials to explore BriefReady.</p>
+
+          <div className="demo-credential">
+            <div>
+              <small>Demo Email</small>
+              <strong>{DEMO_EMAIL}</strong>
+            </div>
+            <button
+              type="button"
+              onClick={() => copyCredential('email', DEMO_EMAIL)}
+            >
+              {copied === 'email' ? 'Copied ✓' : 'Copy'}
+            </button>
+          </div>
+
+          <div className="demo-credential">
+            <div>
+              <small>Demo Password</small>
+              <strong>{DEMO_PASSWORD}</strong>
+            </div>
+            <button
+              type="button"
+              onClick={() => copyCredential('password', DEMO_PASSWORD)}
+            >
+              {copied === 'password' ? 'Copied ✓' : 'Copy'}
+            </button>
+          </div>
+
+          <p className="demo-note">
+            These are public demo credentials. Please don't store personal
+            information in the demo account.
+          </p>
+        </div>
 
         <p className="auth-switch">
           New to BriefReady? <Link to="/signup">Create an account</Link>
